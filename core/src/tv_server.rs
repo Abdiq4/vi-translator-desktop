@@ -11,6 +11,8 @@
 //! `TvServer`, which serves them and, while `lan_page` is on, the live page (lan_page.rs).
 
 use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -68,11 +70,16 @@ const ASSETS: &[(&str, &str, &[u8])] = &[
     ("fonts/Tajawal-Bold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-Bold.ttf")),
     ("fonts/Tajawal-ExtraBold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-ExtraBold.ttf")),
     ("fonts/Tajawal-Regular.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-Regular.ttf")),
+    ("fonts/IBMPlexSansArabic-Regular.ttf", "font/ttf", include_bytes!("../../ui/fonts/IBMPlexSansArabic-Regular.ttf")),
+    ("fonts/IBMPlexSansArabic-Medium.ttf", "font/ttf", include_bytes!("../../ui/fonts/IBMPlexSansArabic-Medium.ttf")),
+    ("fonts/IBMPlexSansArabic-SemiBold.ttf", "font/ttf", include_bytes!("../../ui/fonts/IBMPlexSansArabic-SemiBold.ttf")),
+    ("fonts/IBMPlexSansArabic-Bold.ttf", "font/ttf", include_bytes!("../../ui/fonts/IBMPlexSansArabic-Bold.ttf")),
     ("fonts/Cairo-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Cairo-OFL.txt")),
     ("fonts/Changa-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Changa-OFL.txt")),
     ("fonts/Lalezar-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Lalezar-OFL.txt")),
     ("fonts/NotoSansArabic-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/NotoSansArabic-OFL.txt")),
     ("fonts/Tajawal-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Tajawal-OFL.txt")),
+    ("fonts/IBMPlexSansArabic-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/IBMPlexSansArabic-OFL.txt")),
 ];
 
 /// A bundled file of the TV page: its MIME type and bytes.
@@ -80,8 +87,63 @@ pub fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
     ASSETS.iter().find(|(p, _, _)| *p == path).map(|(_, m, b)| (*m, *b))
 }
 
-/// Answer with a bundled file of the TV page (404 when there is none of that name).
+/// Where the fonts the player added are kept (set once by the app: its data folder's `fonts`).
+static USER_FONTS: OnceLock<PathBuf> = OnceLock::new();
+
+/// Tell the server where the player's own fonts are (the first call counts).
+pub fn set_user_fonts_dir(dir: PathBuf) {
+    let _ = USER_FONTS.set(dir);
+}
+
+/// The player's own fonts: (family, file name, MIME type), the family being the file's name without its
+/// extension. Only plain names (letters, digits, `.`, `_`, `-`) and TrueType / OpenType files count.
+fn user_fonts() -> Vec<(String, String, &'static str)> {
+    let mut out = Vec::new();
+    let Some(dir) = USER_FONTS.get() else { return out };
+    let Ok(rd) = std::fs::read_dir(dir) else { return out };
+    for e in rd.flatten() {
+        let file = e.file_name().to_string_lossy().to_string();
+        let lower = file.to_lowercase();
+        let (stem, mime) = if lower.ends_with(".ttf") {
+            (&file[..file.len() - 4], "font/ttf")
+        } else if lower.ends_with(".otf") {
+            (&file[..file.len() - 4], "font/otf")
+        } else {
+            continue;
+        };
+        if stem.is_empty() || !file.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-') {
+            continue;
+        }
+        out.push((stem.to_string(), file.clone(), mime));
+    }
+    out.sort();
+    out.truncate(24);
+    out
+}
+
+/// The fonts.css of the page: the bundled fonts' rules, then one rule for each font the player added.
+fn fonts_css() -> String {
+    let mut css = asset("fonts.css").map(|(_, b)| String::from_utf8_lossy(b).to_string()).unwrap_or_default();
+    for (family, file, _) in user_fonts() {
+        css.push_str(&format!("\n@font-face {{ font-family: \"{family}\"; src: url(\"fonts/user/{file}\"); font-weight: 100 900; }}"));
+    }
+    css
+}
+
+/// Answer with a bundled file of the TV page (404 when there is none of that name), or with one of the
+/// player's own fonts (`fonts/user/<file>`).
 pub fn serve_bundled(s: TcpStream, path: &str) {
+    if path == "fonts.css" {
+        return respond(s, "200 OK", "text/css", fonts_css().as_bytes());
+    }
+    if let Some(name) = path.strip_prefix("fonts/user/") {
+        if let Some((_, file, mime)) = user_fonts().into_iter().find(|(_, f, _)| f == name) {
+            if let Some(bytes) = USER_FONTS.get().and_then(|d| std::fs::read(d.join(file)).ok()) {
+                return respond(s, "200 OK", mime, &bytes);
+            }
+        }
+        return respond(s, "404 Not Found", "text/plain", b"not found");
+    }
     match asset(path) {
         Some((mime, bytes)) => respond(s, "200 OK", mime, bytes),
         None => respond(s, "404 Not Found", "text/plain", b"not found"),
@@ -158,7 +220,7 @@ pub fn tv_state(cfg: &Mutex<Config>, live: &Live, mut s: TcpStream, seen: &str) 
 /// The font families the pages have (fonts.css): what an area's font can be on a device without
 /// its own font list.
 pub fn bundled_fonts() -> Vec<String> {
-    let css = asset("fonts.css").map(|(_, b)| String::from_utf8_lossy(b).to_string()).unwrap_or_default();
+    let css = fonts_css();
     let mut out: Vec<String> = Vec::new();
     for part in css.split("font-family:").skip(1) {
         let name = part.split(';').next().unwrap_or("").trim().trim_matches('"').trim().to_string();

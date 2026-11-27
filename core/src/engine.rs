@@ -1639,7 +1639,9 @@ impl Reader {
                             if !same {
                                 *memo = Some((sig, r, crate::chat::read_bubble(ocr, &f.rgba, f.w, f.h, r)));
                             }
-                            memo.as_ref().and_then(|m| m.2.clone()).map(|b| crate::chat::Bubble { rect: r, ..b })
+                            // (the rect read first while the game's bubble moves less than 12 px: our bubble doesn't jitter)
+                            let keep = memo.as_ref().map(|m| m.1).unwrap_or(r);
+                            memo.as_ref().and_then(|m| m.2.clone()).map(|b| crate::chat::Bubble { rect: keep, ..b })
                         });
                         let chat_v = bubble.and_then(|b| {
                             let lang = c.target_lang.clone();

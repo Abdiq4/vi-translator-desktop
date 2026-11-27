@@ -576,6 +576,10 @@ impl Profile {
         if self.pages.text_font.is_empty() {
             self.pages.text_font = d.text_font;
         }
+        self.pages.phone_font = clean_font(&self.pages.phone_font);
+        if self.pages.phone_font.is_empty() {
+            self.pages.phone_font = d.phone_font;
+        }
         self.pages.more.retain(|k, _| !k.is_empty() && k.len() <= 32 && k.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'));
         self.timing.sanitize();
     }
@@ -594,7 +598,7 @@ pub const BUILTINS: [&str; 1] = ["gta6"];
 /// GTA VI's own text look: white, medium weight (the font sets it: not bold), a soft shadow, no
 /// outline — measured against the game's subtitles on gameplay frames.
 fn gta6_text() -> Style {
-    Style { font_family: "Noto Sans Arabic Medium".into(), bold: false, outline_width: 0.0, shadow: true, ..Style::default() }
+    Style { font_family: "IBM Plex Sans Arabic Medium".into(), bold: false, outline_width: 0.0, shadow: true, ..Style::default() }
 }
 
 /// GTA VI's subtitles and objectives: white with a thin dark border, no shadow (like the game's own).
@@ -629,7 +633,7 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
                 out_halign: "center".into(),
                 text_pos: "bottom-center".into(),
                 background: "none".into(),
-                font_family: "Noto Sans Arabic Medium".into(),
+                font_family: "IBM Plex Sans Arabic Medium".into(),
                 style: Some(gta6_bordered()),
                 // matched size × 104% looks the same as GTA's subtitles (calibrated on real frames)
                 font_scale: 1.04,
@@ -647,7 +651,7 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
                 // right under GTA's own box: same left edge, at most its width, growing downward
                 placement: "under_text".into(),
                 text_pos: "top-left".into(),
-                font_family: "Tajawal".into(),
+                font_family: "IBM Plex Sans Arabic Medium".into(),
                 style: Some(gta6_text()),
                 // square, dark box like GTA's own instructions box
                 background: "game".into(),
@@ -679,8 +683,8 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
                 out_valign: "bottom".into(),
                 out_halign: "center".into(),
                 background: "none".into(), // like the game: no box, white with pink words
-                // set apart from the subtitles above it: Tajawal, bold
-                font_family: "Tajawal".into(),
+                // set apart from the subtitles above it: bold
+                font_family: "IBM Plex Sans Arabic".into(),
                 style: Some(Style { bold: true, ..gta6_bordered() }),
                 font_scale: 0.92,
                 ..Area::default()
@@ -715,11 +719,13 @@ pub struct ProfileOpts {
     pub title_font: String,
     /// Font for the smaller screen text (reason, buttons).
     pub text_font: String,
+    /// Font for the phone's translations (the message bubbles and the phone panel).
+    pub phone_font: String,
 }
 
 impl Default for ProfileOpts {
     fn default() -> Self {
-        Self { more: Default::default(), title_font: "Lalezar".into(), text_font: "Tajawal".into() }
+        Self { more: Default::default(), title_font: "Lalezar".into(), text_font: "Tajawal".into(), phone_font: "IBM Plex Sans Arabic".into() }
     }
 }
 
