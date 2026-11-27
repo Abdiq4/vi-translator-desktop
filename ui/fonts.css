@@ -8,3 +8,10 @@
 @font-face { font-family: "Noto Sans Arabic"; src: url("fonts/NotoSansArabic.ttf") format("truetype"); font-weight: 100 900; font-stretch: 62.5% 100%; }
 /* The same font at one weight, 500 (regular or bold asked, 500 drawn): the weight of GTA VI's subtitles */
 @font-face { font-family: "Noto Sans Arabic Medium"; src: url("fonts/NotoSansArabic.ttf") format("truetype"); font-weight: 500; }
+/* IBM Plex Sans Arabic (SIL OFL): the translations' font; its real weights (bold for what matters) */
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("fonts/IBMPlexSansArabic-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("fonts/IBMPlexSansArabic-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("fonts/IBMPlexSansArabic-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("fonts/IBMPlexSansArabic-Bold.ttf") format("truetype"); font-weight: 700 900; }
+/* The same font at one weight, 500 (regular or bold asked, 500 drawn): the weight of GTA VI's text */
+@font-face { font-family: "IBM Plex Sans Arabic Medium"; src: url("fonts/IBMPlexSansArabic-Medium.ttf") format("truetype"); font-weight: 500; }

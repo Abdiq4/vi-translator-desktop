@@ -6,6 +6,9 @@ window.AS = (() => {
   const SCRIPT_FONTS = { hi: '"Nirmala UI"', bn: '"Nirmala UI"', ta: '"Nirmala UI"', te: '"Nirmala UI"', mr: '"Nirmala UI"', th: '"Leelawadee UI"' };
   let lang = "ar";
   const setLang = (code) => { lang = code || "ar"; };
+  // the font of the phone's translations (the message bubbles, the phone panel): the settings' phone_font
+  let PHONE_FONT = "IBM Plex Sans Arabic";
+  const setPhoneFont = (name) => { if (typeof name === "string" && name) PHONE_FONT = name; };
   const rtl = () => RTL.has(lang);
   const dir = () => (rtl() ? "rtl" : "ltr");
   const fonts = () => `${SCRIPT_FONTS[lang] ? SCRIPT_FONTS[lang] + ", " : ""}"Segoe UI", Tahoma, sans-serif`;
@@ -332,9 +335,10 @@ window.AS = (() => {
       // (square where the tail joins it, as the game's)
       borderBottomLeftRadius: "0",
       direction: dir(),
-      fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`,
+      fontFamily: `"${PHONE_FONT}", ${fonts()}`,
       fontSize: `${fs}px`,
       lineHeight: "1.5",
+      fontWeight: "500",
       color: C.fg || "#1e1f24",
     });
     const av = 1.75 * fs;
@@ -835,7 +839,7 @@ window.AS = (() => {
         // (each row's card as tall as the phone's: nearly all of the rows' spacing)
         const rowH = pitch ? Math.max(pitch * 0.9, 2.6 * fs) : 3.4 * fs;
         const cy = (p.rect[1] + p.rect[3] / 2) * H;
-        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: "ltr", fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3" });
+        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: "ltr", fontFamily: `"${PHONE_FONT}", ${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3" });
         let bx;
         if (p.name || p.avatar) {
           // (placed by its name's line, which sits as high in every row — a row whose message is only an emoji has
@@ -876,7 +880,7 @@ window.AS = (() => {
         // line, cut), the chosen row outlined; the section headers ("Suggested", "Messages") plain grey
         const d = document.createElement("div");
         const rowW = colW - 2 * pad;
-        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: dir(), fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3", width: `${rowW}px` });
+        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: dir(), fontFamily: `"${PHONE_FONT}", ${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3", width: `${rowW}px` });
         if (p.name || p.avatar) {
           const av = 2.9 * fs;
           Object.assign(d.style, {
@@ -923,7 +927,7 @@ window.AS = (() => {
           position: "absolute", left: "0", top: "0", width: `${colW}px`, height: `${bh}px`, boxSizing: "border-box",
           display: "flex", alignItems: "center", justifyContent: "space-between", padding: `0 ${pad}px`,
           background: p.bg || "#f4f4f7", borderBottom: "1px solid rgba(0,0,0,0.08)", direction: "ltr",
-          fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontSize: `${fs}px`, color: p.fg || "#26272d",
+          fontFamily: `"${PHONE_FONT}", ${fonts()}`, fontSize: `${fs}px`, color: p.fg || "#26272d",
         });
         const pic = p.avatar ? `<img src="${p.avatar}" style="width:${(1.9 * fs).toFixed(1)}px;height:${(1.9 * fs).toFixed(1)}px;border-radius:50%;object-fit:cover;flex:none">` : `<span style="width:${(1.9 * fs).toFixed(1)}px;flex:none"></span>`;
         // (laid out as the game's phone is, whatever the language: its back arrow on the left, the contact's picture
@@ -945,7 +949,7 @@ window.AS = (() => {
         direction: dir(),
         unicodeBidi: "plaintext",
         textAlign: rtl() ? "right" : "left",
-        fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`,
+        fontFamily: `"${PHONE_FONT}", ${fonts()}`,
         fontSize: `${fs * 0.94}px`,
         lineHeight: "1.4",
         whiteSpace: "pre-wrap",
@@ -1098,7 +1102,7 @@ window.AS = (() => {
         position: "absolute", boxSizing: "border-box", width: `${cb[2]}px`, height: `${cb[3]}px`,
         display: "flex", alignItems: "center", padding: `0 ${0.7 * fs}px`, direction: "ltr",
         borderRadius: `${0.3 * fs}px`, background: "rgba(0,0,0,0.045)", border: "1px solid rgba(0,0,0,0.07)",
-        fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontWeight: "700", fontSize: `${0.95 * fs}px`, color: "#2b2d34",
+        fontFamily: `"${PHONE_FONT}", ${fonts()}`, fontWeight: "700", fontSize: `${0.95 * fs}px`, color: "#2b2d34",
         whiteSpace: "nowrap", overflow: "hidden",
       });
       // (its icon before its name, as on the phone: the picture found beside the name on the card's line)
@@ -1833,5 +1837,5 @@ window.AS = (() => {
   // An area's text style: its own, else the profile's (areas from before had none of their own).
   const styleOf = (area, base) => (area && area.style) || base;
 
-  return { _phone: { PHONE_BOX: PHONE_BOX, PHONE_FIT: PHONE_FIT, PHONE_QUAD: PHONE_QUAD }, STEADY, steady, setLang, styleOf, esc, segHtml, rectFor, alignOf, anchor, renderBox, renderScreen, matchedPx, placeUnderText, atText, placeAtText, look, COVER, fxOf, coverLook, drawLine, ridePlace, measureBox, renderPhone };
+  return { _phone: { PHONE_BOX: PHONE_BOX, PHONE_FIT: PHONE_FIT, PHONE_QUAD: PHONE_QUAD }, STEADY, steady, setLang, styleOf, esc, segHtml, rectFor, alignOf, anchor, renderBox, renderScreen, matchedPx, placeUnderText, atText, placeAtText, look, COVER, fxOf, coverLook, drawLine, ridePlace, measureBox, renderPhone, setPhoneFont };
 })();
