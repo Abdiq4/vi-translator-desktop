@@ -335,6 +335,8 @@ impl Engine {
         std::fs::create_dir_all(&data).map_err(failed)?;
         std::fs::create_dir_all(&db).map_err(failed)?;
         let paths = Paths { config: data.join("config.json"), data, db };
+        // (the fonts the player added from the phone: the TV page server serves them)
+        vi_translator_core::tv_server::set_user_fonts_dir(paths.data.join("fonts"));
         let mut c = Config::load(&paths.config);
         let mut save = std::mem::take(&mut c.defaults_moved);
         if c.install_id.is_empty() {
